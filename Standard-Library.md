@@ -8,6 +8,8 @@ Array builtins return **new** arrays — reassign to keep the result:
 var.xs = arr.Push(var.xs, 4)
 ```
 
+Bare builtins (`selectFile`, `assert`) resolve only when no user variable of that name exists — a user-defined function takes precedence.
+
 ## con (console)
 
 | Function | Notes |
@@ -41,6 +43,21 @@ var.xs = arr.Push(var.xs, 4)
 | `str.Sub(s, start[, len])` | Substring |
 | `str.From(...)` | Convert to string |
 | `str.ToNum(s)` | Parse number (failure → `ValueError`) |
+| `str.Lines(s)` | Split on lines → array |
+| `str.Chars(s)` | Split into single-char strings → array |
+| `str.StartsWith / EndsWith(s, affix)` | → logic |
+| `str.TrimPrefix / TrimSuffix(s, affix)` | Strip affix when present (else unchanged) |
+| `str.Repeat(s, n)` | Repeat `n` times; `n < 0` or result > 10M chars → `ValueError` |
+| `str.ParseInt(s)` | Strict base-10 integer → number |
+| `str.ParseFloat(s)` | Strict float → number (same rules as `ToNum`) |
+| `str.Match(s, pattern)` | Full-string glob → logic |
+
+`Match` glob syntax: `*` (any run), `?` (one char), `[abc]` / `[a-c]` / `[^a]` (class), `\` escapes. Unclosed `[` or trailing `\` → `ValueError`.
+
+```kal
+con.Print(str.Match("hello.txt", "*.txt"))   // true
+con.Print(str.Match("hello", "h[ae]llo"))    // true
+```
 
 ## arr (arrays / objects)
 
@@ -57,35 +74,110 @@ var.xs = arr.Push(var.xs, 4)
 | `arr.Get(arr, idx)` | Indexed get |
 | `arr.Slice(arr, start[, len])` | Sub-array |
 
-See `tests/stdlib.kal` for runnable examples:
-
-```kal
-con.Print(str.Upper("hey"))
-con.Print(str.Join(str.Split("x,y", ","), "-"))
-con.Print(arr.Join(arr.Sort([3, 1, 2]), "-"))
-con.Print(math.Clamp(99, 0, 10))
-```
+See `tests/stdlib.kal` for runnable examples.
 
 ## time
 
 | Function | Notes |
 |---|---|
 | `time.Now()` | Unix time in milliseconds |
-
-## file + selectFile
-
-File variables hold paths selected up front — **no I/O happens at select time**, so missing files surface later as catchable `IOError`:
+| `time.Format(ms[, pattern])` | UTC timestamp; default `"YYYY-MM-DD HH:mm:SS"`, tokens `YYYY MM DD HH mm SS`. Negative/non-finite → `ValueError` |
 
 ```kal
-var local myfile file = selectFile("/tmp/notes.txt")
-file.Write(var.myfile, "hello file")
-con.Print(file.Read(var.myfile))
+con.Print(time.Format(0))                        // 1970-01-01 00:00:00
+con.Print(time.Format(1609459200000, "YYYY-MM-DD"))  // 2021-01-01
 ```
+
+## sys (process)
 
 | Function | Notes |
 |---|---|
-| `selectFile(path)` | Bare builtin → `file` value. Empty path / wrong arity / non-string → `ValueError`. A user-defined `selectFile` function takes precedence over the builtin. |
-| `file.Read(f)` | Accepts a `file` value **or** a plain path string |
-| `file.Write(f, text)` | Accepts a `file` value **or** a plain path string |
+| `sys.Args()` | Raw process argv array: `[binary, subcommand, file, ...]` |
+| `sys.Getenv(name)` | Env var value, or `null` when missing |
+| `sys.Cwd()` | Current directory as string (`IOError` on failure) |
 
-> Signatures above are summarized from `src/interpreter.rs` (`invoke_math` / `invoke_str` / `invoke_arr`, `con`/`time`/`file` dispatch) and `SPEC.md` §8. Wrong arg types/arity raise catchable `TypeError`/`ValueError`.
+```kal
+con.Print(arr.Len(sys.Args()))
+con.Print(sys.Getenv("HOME"))
+```
+
+## json
+
+| Function | Notes |
+|---|---|
+| `json.Parse(s)` | JSON → Kal value (objects→`object`, numbers→`number`). Bad JSON → `ValueError`; nesting > 128 → `ValueError` |
+| `json.Stringify(v)` | Kal value → JSON string, object keys sorted. Functions/files/db-handles/errors → `ValueError`; non-finite numbers → `ValueError` |
+
+Numbers cross the boundary as f64 (`3` prints as `3.0`).
+
+```kal
+var local cfg object = json.Parse("{\"name\": \"kal\", \"n\": 3}")
+con.Print(var.cfg.name)            // kal
+con.Print(json.Stringify(var.cfg)) // {"n":3.0,"name":"kal"}
+```
+
+## http
+
+Blocking client, 30s timeout. Transport failures and non-2xx statuses → catchable `IOError`.
+
+| Function | Notes |
+|---|---|
+| `http.Get(url)` | → response body string |
+| `http.Post(url, body[, content_type])` | → response body string; default `text/plain` |
+
+```kal
+var local cfg object = json.Parse(http.Get("https://example.com/config"))
+```
+
+## db (SQLite)
+
+`db.Open(path)` (string or `file` value; file created when missing) returns a `db` handle — declarable as `var local db db = ...`. Connections live on the runtime; `db.Close(db)` releases one (double-close → `DbError`). All failures → catchable `DbError`.
+
+| Function | Notes |
+|---|---|
+| `db.Open(path)` | → `db` handle |
+| `db.Exec(db, sql[, params])` | Run DDL/DML → `null`. `?` params: integers stay integers, other numbers bind as floats |
+| `db.Query(db, sql[, params])` | → array of row objects (column → value; blobs arrive as strings) |
+| `db.Close(db)` | → `null` |
+
+```kal
+var local db db = db.Open("./app.db")
+db.Exec(var.db, "CREATE TABLE u (id INTEGER PRIMARY KEY, name TEXT)")
+db.Exec(var.db, "INSERT INTO u (name) VALUES (?)", ["nova"])
+var local rows array = db.Query(var.db, "SELECT * FROM u")
+var local first object = var.rows[0]   // bind first: index-then-property
+con.Print(var.first.name)              // chains don't parse in reads
+db.Close(var.db)
+```
+
+## file + selectFile
+
+File variables hold paths selected up front — **no I/O happens at select time**, so missing files surface later as catchable `IOError`. All builtins accept a `file` value **or** a plain path string.
+
+| Function | Notes |
+|---|---|
+| `selectFile(path)` | Bare builtin → `file` value (user-defined `selectFile` wins) |
+| `file.Read(f)` | → content string |
+| `file.Write(f, text)` | Overwrite (create if missing) → `null` |
+| `file.Append(f, text)` | Append (create if missing) → `null` |
+| `file.Exists(f)` | → logic (never throws; `false` on any error) |
+| `file.Remove(f)` | Delete file or empty dir → `null`; missing → `IOError` |
+| `file.ListDir([dir])` | → sorted array of names; default `"."`; missing → `IOError` |
+| `file.MkDir(path)` | Recursive create → `null` |
+
+```kal
+file.Write("./notes.txt", "hi")
+file.Append("./notes.txt", "-there")
+con.Print(file.Read("./notes.txt"))
+```
+
+## assert
+
+Bare `assert(cond[, msg])`: passes through (`null`) when truthy, throws catchable `AssertError` otherwise. Powers assertion-style tests — a passing file prints nothing, so pair it with an empty/minimal `.expected` under `kalvita test`:
+
+```kal
+assert(arr.Len(sys.Args()) == 3, "harness passes [exe, run, file]")
+assert(json.Parse("[1]")[0] == 1)
+```
+
+> Signatures above are summarized from `src/interpreter.rs` and `SPEC.md` §8. Wrong arg types/arity raise catchable `TypeError`/`ValueError`.

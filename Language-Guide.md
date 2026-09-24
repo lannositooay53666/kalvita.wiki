@@ -22,7 +22,7 @@ var.hero.health = 50             // nested property/index assignment
 var.pair[0] = 99
 ```
 
-- Types: `string number logic null array object file function`.
+- Types: `string number logic null array object file db function`.
 - Types are enforced **at write time**: declaring, redeclaring, or assigning a mismatched value is a catchable `TypeError` (`expected number for var.n, got string`).
 - `null` fits every slot. Redeclaring with a new type resets the slot; anything else as a type name is a parse error.
 - Loop variables, `catch (var.err)` bindings, and function params are untyped. Array elements and object properties are unchecked (collections are unparameterized).
@@ -90,8 +90,9 @@ try {
 }
 ```
 
-- Built-in fault types: `IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError` + custom `throw` types.
+- Built-in fault types: `IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, `DbError`, `AssertError` + custom `throw` types.
 - Uncaught → `Runtime error: Uncaught Type: msg`.
+- Bare `assert(cond[, msg])` throws `AssertError` on falsy conditions — see [[Standard-Library]].
 
 ## 7. Operators
 

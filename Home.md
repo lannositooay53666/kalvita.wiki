@@ -24,12 +24,13 @@ kal.OnStart {
 ## Key facts
 
 - Every file starts with `[SCRIPTTYPE KALVITA VERSION 1]`; `kal.OnStart { ... }` is the entry event.
-- Types: `string number logic null array object file function`. Declared types are enforced at write time; `null` fits every slot.
+- Types: `string number logic null array object file db function`. Declared types are enforced at write time; `null` fits every slot.
 - Reads use the `var.` prefix (`var.x`); bare names are `NameError`.
 - Functions are values, called bare (`add(1, 2)`), params bind to `arg.<name>`.
 - Modules: `declare("./math.kal")`, then `math:var.share` and `math:double(21)`.
-- Errors are typed and catchable (`IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, custom `throw` types); `Error` catches all.
-- CLI: `cargo run -- run sample.kal`, `check`, `fmt`, `test`, `repl`. Bare `cargo run` uses `kal.toml`'s `main`, else `sample.kal`.
+- Errors are typed and catchable (`IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, `DbError`, `AssertError`, custom `throw` types); `Error` catches all.
+- Scripting stdlib: `sys.Args/Getenv/Cwd`, `json.Parse/Stringify`, `http.Get/Post`, `db.Open/Exec/Query/Close`, `file.*` ops, `time.Format`, `str.Match` glob, bare `assert`.
+- CLI: `cargo run -- run sample.kal`, `check`, `fmt`, `test`, `repl`, plus `kal.toml [scripts]` shortcuts. Bare `cargo run` uses `kal.toml`'s `main`, else `sample.kal`.
 
 ## Sources of truth
 

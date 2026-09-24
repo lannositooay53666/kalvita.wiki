@@ -12,6 +12,7 @@ Usage:
   kalvita fmt <file.kal> [--write]  print (or rewrite) formatted source
   kalvita test [dir]          run golden tests (default: tests/)
   kalvita repl                interactive session
+  kalvita <script> [args...]  run a kal.toml [scripts] shortcut
 ```
 
 ## run
@@ -56,6 +57,18 @@ cargo run -- test [dir]             # any dir of *.kal files
 
 - Golden tests: every `<name>.kal` runs in a child process; stdout must equal `<name>.expected` byte-for-byte.
 - Missing `.expected` → `SKIP`. Prints `ok` / `FAIL` per file + `N passed, M failed` (exit 1 on any failure).
+- Assertion-style tests: use bare `assert(cond[, msg])` — a passing file prints nothing, so pair it with an empty/minimal `.expected` (see `tests/sys.kal`, `tests/assert_pass.kal`). A failing assert aborts with `Runtime error: Uncaught AssertError: <msg>`.
+
+## scripts
+
+`kal.toml` may define shortcuts:
+
+```toml
+[scripts]
+demo = "run sample.kal"
+```
+
+`kalvita demo` expands to the listed command (extra CLI args appended). Scripts cannot chain into other scripts; unknown names fall back to the `file.kal` shorthand, so projects without `[scripts]` behave as before.
 
 ## repl
 

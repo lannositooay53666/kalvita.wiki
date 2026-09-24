@@ -24,6 +24,10 @@ Run with `cargo run -- test tests`. Each `*.kal` must print exactly its `*.expec
 | `modules.kal` (+ `helpers/`) | `declare()`, `alias:var` / `alias:fn()`, `run=false`, live globals |
 | `range_switch.kal` | `0..N` ranges, `for-in`, `switch/case/default` strict matching |
 | `stdlib.kal` | `str`/`arr`/`math` builtins, `===` vs `==` |
+| `stdlib2.kal` | New `str` fns, `time.Format`, `json.*`, error cases |
+| `sys.kal` | `sys.Args` count, `Getenv` missing → `null`, `assert` usage |
+| `assert_pass.kal` | Assertion style + catchable `AssertError` |
+| `fileops.kal` | `MkDir/Write/Append/Read/Exists/ListDir/Remove` with cleanup |
 
 Minimal golden-test shape:
 
