@@ -180,4 +180,56 @@ assert(arr.Len(sys.Args()) == 3, "harness passes [exe, run, file]")
 assert(json.Parse("[1]")[0] == 1)
 ```
 
+## gui (dialogs)
+
+Blocking native dialogs (rfd). Headless machines yield `null` (cancel or unavailable); backend failure on `Message` is `IOError`.
+
+| Function | Notes |
+|---|---|
+| `gui.PickFile([filter_name, extensions])` | → path string or `null` |
+| `gui.PickFolder()` | → path string or `null` |
+| `gui.SaveFile([default_name])` | → path string or `null` |
+| `gui.Message(title, text[, kind[, buttons]])` | → pressed button: `"ok"`/`"cancel"`/`"yes"`/`"no"`. kind: `info`/`warn`/`error`; buttons: `ok`/`okcancel`/`yesno`/`yesnocancel` |
+
+```kal
+var local picked string = gui.PickFile()
+var local answer string = gui.Message("Quit?", "Really quit", "warn", "yesno")
+```
+
+## gui (widgets)
+
+Retained widgets (eframe/egui). Declaring constructs registry data — no display touch, so everything below runs headless except `Run` (no display → catchable `IOError`).
+
+```kal
+var local mywindow window = "Window Title"
+var local mybutton button = "Text"
+mybutton.AttachToWindow(var.mywindow)
+mybutton.SetPos(10, 20)
+
+mywindow.OnStart {
+    con.Print("opened")
+}
+mybutton.OnClick {
+    con.Print("clicked")
+    pass.SetPos(10, 40)      // `pass` = the widget, `arg`/`args` = []
+}
+mybutton.OnClick(var.handler)  // function values compose with blocks
+mywindow.OnExit {
+    con.Print("closed")
+}
+mywindow.Run()                 // blocks until the window closes
+```
+
+| Method / event | Notes |
+|---|---|
+| `AttachToWindow(win)` | Button only; reparents (moves). Non-window arg → `TypeError` |
+| `SetPos(x, y)` | Logical pixels, `>= 0` else `ValueError`. Unpositioned widgets flow top-down |
+| `OnClick(fn)` | Button only; appends a Kal function to the click handlers. Non-function → `TypeError` |
+| `window.OnStart { }` | Runs once when `Run` opens, before the first frame |
+| `window.OnExit { }` | Runs once after close, before `Run` returns (also after uncaught handler throws; fatals skip it) |
+| `button.OnClick { }` | Runs per click. Blocks append in order and compose with `OnClick(fn)` |
+| `window.Run()` | Blocks pumping one event loop (one draggable panel per Kal window inside one native window in v1) until close |
+
+Assignment into a slot retitles in place (`var.mywindow = "New"`); `null` closes the widget (slot keeps its type; a later string constructs anew). Methods on closed widgets → `GuiError`. Unknown methods/events → `NameError`. Handlers read all entry locals but write locals call-locally — widgets talk to the script through `var global` slots (same rule as cross-module calls). `Run` cannot nest. Test hook: `KALVITA_GUI_TEST_FRAMES=N` auto-closes after N frames. Full demo: `examples/gui_demo.kal`.
+
 > Signatures above are summarized from `src/interpreter.rs` and `SPEC.md` §8. Wrong arg types/arity raise catchable `TypeError`/`ValueError`.

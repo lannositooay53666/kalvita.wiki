@@ -22,8 +22,9 @@ var.hero.health = 50             // nested property/index assignment
 var.pair[0] = 99
 ```
 
-- Types: `string number logic null array object file db function`.
+- Types: `string number logic null array object file db window button`.
 - Types are enforced **at write time**: declaring, redeclaring, or assigning a mismatched value is a catchable `TypeError` (`expected number for var.n, got string`).
+- Widget types construct from strings: `var local w window = "Title"` builds a widget (no display touch); assigning a string later retitles in place, `null` closes it — see [[Standard-Library]].
 - `null` fits every slot. Redeclaring with a new type resets the slot; anything else as a type name is a parse error.
 - Loop variables, `catch (var.err)` bindings, and function params are untyped. Array elements and object properties are unchecked (collections are unparameterized).
 - Reads require the `var.` prefix; bare names are `NameError`. Redeclaring still overwrites values (redeclare-as-assign).
@@ -90,9 +91,21 @@ try {
 }
 ```
 
-- Built-in fault types: `IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, `DbError`, `AssertError` + custom `throw` types.
+- Built-in fault types: `IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, `DbError`, `GuiError`, `AssertError` + custom `throw` types.
 - Uncaught → `Runtime error: Uncaught Type: msg`.
 - Bare `assert(cond[, msg])` throws `AssertError` on falsy conditions — see [[Standard-Library]].
+
+## 6b. Widget events
+
+Event blocks also attach to widget handles (parsed with zero grammar changes — `Statement::Event` is generic):
+
+```kal
+mywindow.OnStart { }   // once when Run opens
+mywindow.OnExit { }    // once after close (also after uncaught throws)
+mybutton.OnClick { }   // per click
+```
+
+Reaching a block appends its body (as an anonymous function) to the widget's handler list — blocks compose with `OnClick(fn)` in definition order, and a block inside a function registers on every call. Handlers get `pass` (the widget) and empty `arg`/`args`; `try/catch` works inside; uncaught throws abort `Run` (after `OnExit`). See [[Standard-Library]] for the full rules.
 
 ## 7. Operators
 

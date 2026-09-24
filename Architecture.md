@@ -35,6 +35,19 @@ Catchable (typed, via `try/catch`): `IndexError`, `DivZero`, `TypeError`, `Value
 
 Fatal (uncatchable): parse errors, `Module error`s (cycles, duplicate stems, bad stems, missing files), call depth > 64, `while` > 1M iterations, `break`/`continue`/`return` misuse.
 
+## Dependencies (new in the scripting expansion)
+
+`Cargo.toml` is no longer dependency-free: `serde_json` (JSON),
+`ureq` (blocking HTTP, 30s timeout), `rusqlite/bundled` (SQLite,
+needs a C compiler at build time), `rfd` (native dialogs),
+`eframe`/`egui` (GUI event loop + widgets, ~200 crates).
+
+## GUI runtime notes
+
+- Widget state is a plain registry on `ModuleRuntime` (`Value::Gui{kind,id}` handles); declaration/attach/position/events never touch the display.
+- `Run` moves the runtime into an eframe app through shared ownership and syncs the tables back after. Handlers run on the UI thread against a clone of the ambient scope (module-call semantics: locals call-local, globals live).
+- Constraints: eframe/winit needs the **main thread** (the `Run` unit test therefore spawns a child process); `KALVITA_GUI_TEST_FRAMES=N` auto-closes after N frames for smoke tests; v1 renders one draggable `egui::Window` per Kal window inside a single native window (true multi-viewport is follow-up).
+
 ## Limits & gotchas
 
 - Call depth 64; `while` 1M iterations — both fatal by design (recursion/loop guards).

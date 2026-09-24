@@ -28,8 +28,9 @@ kal.OnStart {
 - Reads use the `var.` prefix (`var.x`); bare names are `NameError`.
 - Functions are values, called bare (`add(1, 2)`), params bind to `arg.<name>`.
 - Modules: `declare("./math.kal")`, then `math:var.share` and `math:double(21)`.
-- Errors are typed and catchable (`IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, `DbError`, `AssertError`, custom `throw` types); `Error` catches all.
+- Errors are typed and catchable (`IndexError`, `DivZero`, `TypeError`, `ValueError`, `NameError`, `IOError`, `DbError`, `GuiError`, `AssertError`, custom `throw` types); `Error` catches all.
 - Scripting stdlib: `sys.Args/Getenv/Cwd`, `json.Parse/Stringify`, `http.Get/Post`, `db.Open/Exec/Query/Close`, `file.*` ops, `time.Format`, `str.Match` glob, bare `assert`.
+- GUI: native dialogs (`gui.PickFile/Message`) + retained widgets (`window`/`button` types, `AttachToWindow`/`SetPos`/`OnClick`, `OnStart`/`OnExit` blocks, `Run`). See `examples/gui_demo.kal`.
 - CLI: `cargo run -- run sample.kal`, `check`, `fmt`, `test`, `repl`, plus `kal.toml [scripts]` shortcuts. Bare `cargo run` uses `kal.toml`'s `main`, else `sample.kal`.
 
 ## Sources of truth

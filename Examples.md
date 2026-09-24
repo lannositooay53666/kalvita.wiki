@@ -40,4 +40,14 @@ kal.OnStart {
 }
 ```
 
-Add a new test by dropping `mytest.kal` + `mytest.expected` into `tests/` — no registry to update.
+Add a new test by dropping `mytest.kal` + `mytest.expected` into `tests/` — no registry to update. GUI `Run`/dialogs can't run headless-deterministic, so they stay out of `tests/` — except `tests/gui_errors.kal`, which covers the catchable widget faults (`NameError`/`TypeError`/`ValueError`/`GuiError`) via `try/catch` prints.
+
+## GUI demo (`examples/`)
+
+`examples/gui_demo.kal` — window + two buttons (absolute positions), `OnStart`/`OnClick`/`OnExit` blocks, a click counter through a `var global`, quit-by-null-close, `Run` to pump:
+
+```sh
+cargo run -- run examples/gui_demo.kal        # needs a display
+cargo run -- check examples/gui_demo.kal      # headless-safe
+KALVITA_GUI_TEST_FRAMES=5 cargo run -- run examples/gui_demo.kal
+```
