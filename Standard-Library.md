@@ -182,7 +182,7 @@ assert(json.Parse("[1]")[0] == 1)
 
 ## gui (dialogs)
 
-Blocking native dialogs (rfd). Headless machines yield `null` (cancel or unavailable); backend failure on `Message` is `IOError`.
+Blocking native dialogs (rfd). Headless file/folder picks yield `null` (cancel or unavailable); headless `Message` results are backend-defined, so treat bare messages as informational in portable scripts.
 
 | Function | Notes |
 |---|---|
